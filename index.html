@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>[Game] Patcher</title>
+<title>DoDonPachi Daifukkatsu BL 1.51 Patcher</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Saira+Condensed:wght@600;700&display=swap">
@@ -106,12 +106,12 @@ footer { font-size: 13px; color: var(--muted); text-align: center; }
 <div class="wrap">
   <header>
     <div class="header-row">
-      <div class="eyebrow" id="eyebrow">[Game] &middot; gameplay patch</div>
+      <div class="eyebrow" id="eyebrow">Black Label &middot; 1.51 patch</div>
       <span class="sep">&middot;</span>
       <div class="build-badge" id="build-badge">Build <span id="build-num">0</span></div>
     </div>
-    <h1 id="title">[Game] Patcher</h1>
-    <p class="lede">Load your own <span class="mono">[romset]</span> romset (<span class="mono">[romset].zip</span>, or parent set with the <span class="mono">[romset]/</span> folder inside). The page checks every file against the known CRC32, then patches the program ROMs.</p>
+    <h1 id="title">Black Label 1.51 Patcher</h1>
+    <p class="lede">Load your own <span class="mono">dfkbl.zip</span> (DoDonPachi Dai-Fukkatsu Black Label) and download a copy with the Ver 1.51 hit counter: shots and lasers build hits much faster, GP stops at 99,999,999, and the danger laser countdown is much shorter. The page checks every file, then patches the program flash <span class="mono">u4</span>.</p>
     <span class="privacy">Everything runs in your browser. Your ROMs are never uploaded.</span>
   </header>
 
@@ -119,8 +119,8 @@ footer { font-size: 13px; color: var(--muted); text-align: center; }
     <div class="step"><span class="step-no">1</span><h2 id="h-load">Load your romset</h2></div>
     <label class="drop" id="drop">
       <input type="file" id="file" class="visually-hidden" multiple>
-      <strong>Drop <span class="mono">[romset].zip</span> or parent set zip here, or click to choose</strong>
-      <span class="hint">A MAME romset zip works best. Loose program ROM files are fine too.</span>
+      <strong>Drop <span class="mono">dfkbl.zip</span> here, or click to choose</strong>
+      <span class="hint">A MAME romset zip works best. The four loose files are fine too.</span>
       <span class="src" id="src" hidden></span>
     </label>
   </section>
@@ -147,10 +147,15 @@ footer { font-size: 13px; color: var(--muted); text-align: center; }
     </div>
     <div class="notice" id="out-notes" hidden></div>
     <div class="row" id="dl-row">
-      <button class="primary" id="dl-romset" type="button" disabled>Download complete romset ([romset_patched].zip)</button>
-      <button class="secondary" id="dl-mra" type="button" disabled>Download [Game].mra</button>
+      <button class="primary" id="dl-romset" type="button" disabled>Download MiSTer romset (dfkbl151.zip)</button>
+      <button class="primary" id="dl-mra" type="button" disabled>Download MRA</button>
     </div>
-    <p class="hint"><strong>Complete romset</strong> contains the patched program ROMs plus the other files from your zip, unchanged. Your original files are never modified. <strong>[Game].mra</strong> is for the MiSTer core; it carries the patched CRCs and expects the romset as <span class="mono">[romset_patched].zip</span>.</p>
+    <p class="hint">For MiSTer: the romset and the MRA go together. Your original files are never modified.</p>
+    <h2>For MAME</h2>
+    <div class="row">
+      <button class="primary" id="dl-mame" type="button" disabled>Download MAME romset (dfkbl.zip)</button>
+    </div>
+    <p class="hint">Keep this <span class="mono">dfkbl.zip</span> apart from your original and point <span class="mono">-rompath</span> at its folder. MAME will warn that <span class="mono">u4</span> has the wrong checksum; that's expected.</p>
   </section>
 
   <footer>No ROM data is included in this page. It only rebuilds files from the dump you supply.</footer>
@@ -161,91 +166,20 @@ footer { font-size: 13px; color: var(--muted); text-align: center; }
 // CONFIGURATION - EDIT THESE FOR YOUR GAME
 // ============================================================
 
-// Game identification (used in UI)
-const GAME_NAME = "[Game]";           // e.g., "Dangun Feveron"
-const GAME_SHORT = "[game]";           // e.g., "dfeveron"
-const ROMSET_NAME = "[romset]";        // e.g., "dfeveron"
-const PATCHED_ZIP_NAME = "[romset_patched].zip";  // e.g., "dfeveronfever.zip"
-const MRA_NAME = "[Game].mra";         // e.g., "Dangun Feveron Disco Fever.mra"
+const GAME_NAME = "Black Label 1.51";
+const GAME_SHORT = "Black Label";
+const ROMSET_NAME = "dfkbl";
+const PATCHED = ["u4"];
 
-// Build number (increment when you change patches)
-const BUILD = 0;                       // generated by patch.py --write-web
-
-// Footer patch: [address, "old text", "new text prefix"]
-// The patch replaces the date/version string in the ROM footer
-const FOOTER = [0x000000, ""];         // generated by patch.py --write-web
-// Checksum fill area: [start, end] - keeps ROM-check sums valid
-const CHECKSUM_FILL = [0x000000, 0x000000]; // generated by patch.py --write-web
-
-// ROM files in the romset: { "filename": [size, crc32, sha1] }
-// Same table as FILES in patch.py
-const FILES = {
-  // Example format:
-  // "prog-u33.bin": [524288, "crc32here", "sha1here"],
-  // "prog-u34.bin": [524288, "crc32here", "sha1here"],
-  // "sound-u19.bin": [4194304, "crc32here", "sha1here"],
-  // "gfx-u25.bin":  [4194304, "crc32here", "sha1here"],
-  // "eeprom.bin":   [128, "crc32here", "sha1here"],
-};
-
-// Which files get patched (keys must exist in FILES)
-const PATCHED = [];  // e.g., ["prog-u33.bin", "prog-u34.bin"]
-
-// Output names for patched files (if different from input)
-// If not specified, "[name]patched.bin" will be used
-const OUT_NAMES = {};  // e.g., { "prog-u33.bin": "prog-u33patched.bin" }
-
-// Patches: [address, old_hex, new_hex, description]
-// Generated by patch.py --write-web
-const PATCHES = [
-  // Example patches:
-  // [0x001234, "deadbeef", "cafebabe", "infinite lives"],
-  // [0x005678, "12345678", "87654321", "remove copyright text"],
-];
-
-// MiSTer MRA template (XML)
-// Same as MRA_TEMPLATE in patch.py --write-web
-// The program ROM parts should reference the OUT_NAMES
-const MRA_TEMPLATE = `<misterromdescription>
-  <name>[Game] (DD/MM/YY Build ${BUILD})</name>
-  <mameversion>0000</mameversion>
-  <setname>${ROMSET_NAME}patched</setname>
-  <year>2026</year>
-  <manufacturer>[Manufacturer]</manufacturer>
-  <category>[Category]</category>
-  <rotation>[rotation]</rotation>
-  <rbf>[core]</rbf>
-
-  <!-- ROM data -->
-  <rom index="0" zip="${PATCHED_ZIP_NAME}" md5="none" address="0x30000000">
-    <!-- prog ROM -->
-    <interleave output="16">
-      <part name="prog-u34patched.bin" crc="00000000" map="01" />
-      <part name="prog-u33patched.bin" crc="00000000" map="10" />
-    </interleave>
-
-    <!-- other ROMs -->
-    <!-- <part name="sound-u19.bin" crc="crc32here" /> -->
-    <!-- <part name="gfx-u25.bin" crc="crc32here" /> -->
-    <!-- <part name="eeprom.bin" crc="crc32here" /> -->
-
-    <!-- patches go here -->
-  </rom>
-
-  <!-- select game -->
-  <rom index="1">
-    <part>00</part>
-  </rom>
-
-  <!-- NVRAM -->
-  <nvram index="2" size="526" />
-
-  <!-- high-score RAM -->
-  <rom index="4"><part>00 10 3E B4 01 6D 02 07</part></rom>
-
-  <buttons names="Button1,Button2,Button3,-,Start,Coin,Pause,-,-,Service" default="A,B,X,,R,L,Start" />
-</misterromdescription>
-`;
+// Written by: python patch.py --write-web
+// BEGIN GENERATED
+const BUILD = 30;
+const PATCHED_ZIP_NAME = "dfkbl151.zip";
+const MRA_NAME = "DoDonPachi Daifukkatsu Black Matsuri.mra";
+const FILES = {"u2": [138412032, "29f9d73a", "ed978ab5e3ad8c05e7778a91bfb5aaa17b0f72d9"], "u23": [4194304, "36d4093b", "4aed7e2f7c0d2c9bceeb110a9907d8d99d55f4c3"], "u24": [4194304, "31f9eb0a", "322158779e969bb321241065dd49c1167b91ff6c"], "u4": [4194304, "8092ca9d", "75e16cd7c8d0f9c715115ce12da5c245fbcd2416"]};
+const PATCHES = [[472, "0c1e3c70", "a0300000", "boot: enter the game through the loader"], [3145728, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "c706610362162228890363157102aff92231d001402b00090c1e3c700c1f37a461c22aa80c1f37a600098f010c1f37a8611be1280c1f37aa7101e13c0c1f394800098d010c1f394ae504e5030c1f3906e400e4060c1f40b4e10900090c1f40b6321700090c1f40b88b0000090c1f40ba621300090c1f40bc000b00090c1f40be032600090c1f4122b00f72010c1f4124720104260c1f4144e10900090c1f4146321700090c1f41488b0000090c1f414a621300090c1f414c000b00090c1f414e042600090c1f41c0bf7872010c1f41c2720103260c1eff58e001002e0c20bc00e50ee5200c20bc26e50ee5200c1f3680a00689060c1f2c3800098b020c1f35fed1017e0c0c1f3600412b6fe30c1f360200094f260c1f360480306ef60c1f360610006df60c48222a001401900c48222e003c01860c48223a001401b80c48223e004201ae0c48224a001401e00c48224e004801d60c48225a001402080c48225e004e01fe0c48226a001402080c48226e004e01fe0c48227a001402080c48227e004e01fe0c1f9e6a00098b380c21302480300c1f0c213026108035d00c20ff1ad001d43d0c20ff1c402b60420c20ff1e000926080c20ff2080308d020c20ff221300e0400c1f9f6480300c1e0c1f9f6612005e200c2aab22e402e4000c2aab1c274227820c1eff4a57bc57b80c1effba57bc57b80c1f116a57bc57b80c1f1da657bc57b80c1f24c480300c1e0c1f24c61400fdc00c1f2b5080300c1e0c1f2b521400fdc00c1f36c880300c1e0c1f36ca1400fdc00c1f400080300c1e0c1f40021400fdc00c1f404480300c1e0c1f40461400fdc00c1f53d480300c1e0c1f53d61400fdc00c1f576480300c1e0c1f57661400fdc00c1f580880300c1e0c1f580a1400fdc00c1f88fc80300c1e0c1f88fe1400fdc00c1f8a7080300c1e0c1f8a721400fdc00c1f9d5880300c1e0c1f9d5a1400fdc00c20819c80300c1e0c20819e1400fdc00c20c54080300c1e0c20c5421400fdc00c20e4dc80300c1e0c20e4de1400fdc00c20fdec80300c1e0c20fdee1400fdc00c1f4ad080300c1e0c1f4ad21420fdf00c236dcc80300c230c236dce150077800c236eb880300c230c236eba15807df00c236dbc80300c230c236dbe16007c100c236ea880300c230c236eaa16007c100c23757c80300c1f0c23757e168042200c1f36a4d10162c20c1f36a6412be4040c1f36a8000932460c1f36aa00098b020c1f36ac8030528e0c1f36ae1700a0b20c1f24c080300c1f0c1f24c2178020900c236bd080300c230c236bd2180074000c20dff080300c1f0c20dff2188043a00c2b3c0c80300c1e0c2b3c0e194043500c3cfbc8204220200c3cfbca4c41424c0c3cfbcc434b41430c3cfbce204d4b200c3cfbd041544c410c3cfbd2535542450c3cfbd452494c000c3cfbe0203220200c3cfbe2303232300c3cfbe4362e31300c3cfbe631322e200c3cfbe82e32312e0c3cfbea332031380c3cfbec423300000c3cfbee300000000c3cfbf8505247410c3cfbfa4f4a4d450c3cfbfc454320490c3cfbfe542053200c3cfc004953464f0c3cfc02202052200c3cfc04202055530c3cfc06202045200c3cfc082020494e0c3cfc12205520200c3cfc144e4f20200c3cfc16464620200c3cfc18494320200c3cfc1a494120200c3cfc1c4c204a410c3cfc1e414e50410c3cfc2044204e200c3cfc22495320200c3cfc24204e20200c3cfc264f5420200c3cfc322041204f0c3cfc3446464e4c0c3cfc36494c592e0c3cfc38494120530c3cfc3a5445414c0c3cfc3c442045530c3cfc3e57492c200c3cfc40544845580c3cfc422c20504f0c3cfc44202052540c3cfc4620202c200c3cfc4820204f520c3cfc522045204f0c3cfc544e4450450c3cfc564f5252410c3cfc58534554490c3cfc5a44204f4e0c3cfc5c4259204f0c3cfc5e2c2055540c3cfc604f5253490c3cfc62202044450c3cfc64202020540c3cfc66202048490c3cfc68202053200c3cfc72204120430c3cfc7455544f550c3cfc76484f4e540c3cfc78524952590c3cfc7a5a45204d0c3cfc7c442041590c3cfc7e425920420c3cfc80204345200c3cfc824156434f0c3cfc84452e4e530c3cfc86204154520c3cfc884c4c55450c3cfc8a202044200c3cfc92205220410c3cfc94494753200c3cfc964854434f0c3cfc98532050590c3cfc9a544f52490c3cfc9c205447480c3cfc9e484554200c3cfca0204f414e0c3cfca2524944200c3cfca4474920200c3cfca64e4120200c3cfca84c2020200c3cfcb2204720540c3cfcb4414d52410c3cfcb6452044450c3cfcb8414e4d410c3cfcba4420524b0c3cfcbc495420490c3cfcbe53204e460c3cfcc0415352490c3cfcc2534f4e470c3cfcc44349454d0c3cfcc64154454e0c3cfcc84544542e0c3cfcd2204920560c3cfcd44e54494f0c3cfcd6454c4c410c3cfcd84c45544f0c3cfcda435452530c3cfcdc554120410c3cfcde4c2052450c3cfce0505220530c3cfce24f5055420c3cfce445524a450c3cfce6545943540c3cfce8202020540c3cfcea20204f200c3cfcf2205220530c3cfcf4454d45560c3cfcf6414945520c3cfcf84e2045200c3cfcfa574950450c3cfcfc54484e410c3cfcfe20544c540c3cfd00484549450c3cfd02495253200c3cfd042020414e0c3cfd06202044200c3cfd12205220570c3cfd144553494c0c3cfd1650454c200c3cfd18435442450c3cfd1a495620500c3cfd1c4520524f0c3cfd1e524953450c3cfd20474843550c3cfd22545354450c3cfd24202044200c3cfd262020544f0c3cfd32204820540c3cfd344f4c48450c3cfd36444520460c3cfd385253554c0c3cfd3a2e204c200c3cfd3c202045580c3cfd3e202054450c3cfd4020204e540c3cfd422020204f0c3cfd44202046200c3cfd46202054480c3cfd48202045200c3cfd522020204c0c3cfd54202041570c3cfd5620202e200c489fd480300c3c0c489fd61900fd900c48a00c80300c3c0c48a00e1900fd900c233d8080300c230c233d821c8037c00c2338c880300c230c2338ca1cc0344000000000", "loader in erased flash, with the RAM changes"], [3149824, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "28888909528722288b06d109318c6212d30832368b0021327e0c6fe34f266ef66df66cf66bf66af669f6000b68f60009000001d805f5e0ff", "GP limit code in erased flash"], [3149952, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "2f864f226843d009400b00096483d608d006400be500200889046483e501d005400be6004f26000b68f600090c1f35d0803010b80c1f34e000000001000000000000000b0000000000000000", "shot hit code in erased flash"], [3150592, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "d12e6212d32e32368b04d02e600220088b00213256ecd02c6302e04002ee522cd02a012ed02a21188905012ee40231438903a0016143e1010216d126d0263200890071206010640cd024052e25588b08e000210055ee25388b2726388b25a029000926388903e0812100a023000924488920604e88ff891855ee253889076043c97f8864890074012140a0130009e00021006043c97fe70f30728b04d010052ed01035028906e0ff2100e04006eed00e402b000956ecd00d402b00090c71760005f5e0ff0c7174440c48478c000002b4000002c40c3cfc0f0c7174280000025c00000250000002000c2105c00c20ff28", "held button code in erased flash"], [3150336, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "2f862f964f22d00e400b00096903d80dd00d018e2118890dd00c018e7102d20c31278b00612308166483e501e600d009400b000960934f2669f6000b68f600090c1e5e200c7174280000025c00000250000002000c1f34e0", "bullet cancel code in erased flash"], [3150848, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "d1046012880189027440000b504a000be00000090ca057bc0000000000000000d1046012880189027440000b504b000be00000090ca057bc", "Strong flag code in erased flash"], [3151104, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "d1066243321ce0022202e001120172fce05a2202d002402b00090009000000bc0c237780ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd1066243321ce0022202e001120172fce05a2202d002402b00090009000000bc0c237df0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff2f864f225842d1146263321ce0022202e001120172fce05a2202d010400b00092f066483e566e602d00d400b0009848a880189088487610384863013890370018086a00500096483e501d006400b000960f64f26000b68f6000000bc0c237c100c1f55300c1f4100ffffffffffffffffffffffffffffffffffffffffffffffff844a8801890384478046000be001d001402b00090c1f4220ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "bee and bomb item code in erased flash"], [3151616, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "62c2e00132068908d009048e2aa88b004421d008018e314c0816e40432468b03528ed005402b0009d004402b000900090000021c000001d80c1f38160c1f36b2", "max hit GP code in erased flash"], [3151744, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "4f22d007014e2f162f46d106410b000964f661f6d00204164f26000b000900090000021c0c1f2090", "keep max hit code in erased flash"], [3151872, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "2f862f964f225842d011098e29988901d010098ed010400b00092f06848a88018b106483e500d00d400b000929988b02e902a00500097901e10939178b00e909d004089660f64f2669f6000b68f60009000002b4000002c40c2374000c1f4100", "Power bomb item code in erased flash"], [3152000, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "844a880189058447e1063013890170018047d101412b00090c1f43a0", "bomb slot code in erased flash"], [3152128, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "20202020323032362f31322f323320424c41434b204d41545355524900000000", "warning footer text in erased flash"], [3152192, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "d10760433018e10130168906e04401eed004011e21188900d503d104412b000900002ac9000002b4070000000c1e4350", "banner code in erased flash"], [3152384, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "2f862f962fa62fb62fc62fd62fe64f22d1216012d1216212202bc803890de504c8018900e506d11ed61e62126313335c64312241710846108bf7d11b6211622dd31ad81bd91bda1cdb1c32308903d81cd91ada1cdb17d01c400b00096e03e434d51a66836793d01a400b0009e434d51966a367b3d016400b000964e3d016400b00094f266ef66df66cf66bf66af669f668f6000b000900090c1dc9cc0c1dca10a030001c000000750c1f37a4000061c280301c000080808080301c300080602080301c1080301c200c1dd118000000bc80301b00000000cc0c1dd104", "title menu code in erased flash"], [3152640, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "2f862f962fa62fb64f22684369536a636b73d41ed01e400b0009648374ff659375ffd61c67a3d01c400b000964837401659375ffd61767a3d017400b0009648374ff65937501d61367a3d013400b00096483740165937501d60e67a3d00e400b000964b3d00a400b00096483740065937500d60867a3d008400b00094f266bf66af669f668f6000b00090009001010100c1dd104000000f00c1dd12c", "title menu text code in erased flash"], [3152896, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "2020424c41434b204c4142454c0000003e20424c41434b204c4142454c0000002020424c41434b204d415453555249003e20424c41434b204d41545355524900", "title menu strings in erased flash"], [3153024, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "4f22d004400b0009d003400b00094f26000b00090c2337c080301a00", "title menu screen code in erased flash"], [3153088, "ffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "002ad10430108902d203422b0009000b0009000980301c880c233440", "title ranking skip code in erased flash"]];
+const MRA_TEMPLATE = "<!--\n  ikacore_CV1k MRA - DoDonPachi Dai-Fukkatsu Black Matsuri (2026/12/23 B MATSURI Build 30)\n\n  DELIVERY: the NAND and YMZ images do not stream over the ioctl/SPI\n  lane.  Both roms carry an `address=` attribute, so Main_MiSTer\n  assembles them and memcpys them straight into DDR3; the fabric sees\n  only a download pulse for those two.  Only u4 streams, so the ioctl\n  lane carries 4 MiB instead of the old 152 MiB.  Needs a Main_MiSTer\n  that parses `address` (2021 or later).  Rationale and evidence:\n  docs/mra_ddr3_direct_upload_plan.md.\n\n  Rom order is deliberate - DDR3 first, index 0 LAST.  Index 0's download\n  is what finally releases the CPU, so every image is in place before the\n  core runs, and any spurious run in an inter-rom gap is wiped by the u4\n  download's own reset hold.\n\n    <rom index=\"1\">  DDR3 0x34400000  u2  NAND dump incl. spare (132 MiB,\n                                          exact size)\n    <rom index=\"2\">  DDR3 0x3C800000  u23 YMZ chip 0, zero-padded to the\n                                          8 MiB slot\n                     DDR3 0x3D000000  u24 YMZ chip 1, zero-padded to the\n                                          8 MiB slot\n    <rom index=\"0\">  ioctl stream     u4  program NOR x1 (a real 4 MiB\n                                          flash, like ddpsdoj - unlike\n                                          the 2 MiB-mirrored CV1000-B\n                                          dumps, which ship u4 twice)\n-->\n<misterromdescription>\n    <about author=\"ika-musume\" source=\"https://github.com/ika-musume/ikacore_CV1k\"/>\n    <name>DoDonPachi Dai-Fukkatsu Black Matsuri (2026/12/23 B MATSURI Build 30)</name>\n    <setname>dfkbl151</setname>\n    <year>2026</year>\n    <manufacturer>Cave</manufacturer>\n    <category>Shooter</category>\n    <rbf>ikacore_CV1k</rbf>\n\n    <rom index=\"1\" address=\"0x34400000\" zip=\"dfkbl151.zip\" md5=\"none\">\n        <part name=\"u2\"  crc=\"29f9d73a\"/>\n    </rom>\n\n    <rom index=\"2\" address=\"0x3C800000\" zip=\"dfkbl151.zip\" md5=\"none\">\n        <part name=\"u23\" crc=\"36d4093b\"/>\n        <part repeat=\"0x400000\">00</part>\n        <part name=\"u24\" crc=\"31f9eb0a\"/>\n        <part repeat=\"0x400000\">00</part>\n    </rom>\n\n    <nvram index=\"3\" size=\"135680\"/>\n\n    <rom index=\"0\" zip=\"dfkbl151.zip\" md5=\"none\">\n        <part name=\"u4\"  crc=\"5cceff61\"/>\n    </rom>\n\n    <buttons names=\"Shot,Bomb,Rapid Shot,Hyper,Start,Coin,Test,Service,Save State\" default=\"A,B,X,Y,Start,R,L,Select\"/>\n</misterromdescription>\n";
+// END GENERATED
 
 // ============================================================
 // CORE LOGIC - DO NOT EDIT BELOW THIS LINE
@@ -261,59 +195,27 @@ const hex8 = (n) => (n >>> 0).toString(16).padStart(8, "0");
 async function sha1(u8) { const h = new Uint8Array(await crypto.subtle.digest("SHA-1", u8)); return Array.from(h, (b) => b.toString(16).padStart(2, "0")).join(""); }
 const fromHex = (s) => Uint8Array.from(s.match(/../g) || [], (h) => parseInt(h, 16));
 
-// Interleave: u34 = even (high) bytes, u33 = odd (low) bytes
-const toHex = (s) => Array.from(s, (c) => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
-const laneSum = (p, lane) => { let s = 0; for (let i = lane; i < p.length; i += 2) s += p[i]; return s & 0xFFFF; };
-
-// Extract YY/MM/DD date from MRA <name>
-function mraDate(mra) {
-  const m = /<name>[^<]*?(\d\d\/\d\d\/\d\d)[^<]*<\/name>/.exec(mra);
-  if (!m) throw new Error("no YY/MM/DD date found in the MRA <name>");
-  return m[1];
+// The u4 dump is byte-swapped: unswap, patch, swap back
+function swap16(src) {
+  const out = new Uint8Array(src.length);
+  for (let i = 0; i < src.length; i += 2) { out[i] = src[i + 1]; out[i + 1] = src[i]; }
+  return out;
 }
-
-// Footer patch: "98/09/17 VER." -> "<date> BUILD <n>", right-aligned
-function footerPatch(date, build) {
-  const [addr, old] = FOOTER, text = `${date} BUILD ${build} `;
-  if (text.length > old.length) throw new Error("footer text too long");
-  return [addr, toHex(old), toHex(text.padStart(old.length)), "notice: footer date and build"];
-}
-
-// Apply all patches to the interleaved program ROM
-function applyPatches(u33, u34, date = mraDate(MRA_TEMPLATE), build = BUILD) {
-  const prog = new Uint8Array(u33.length * 2);
-  for (let i = 0; i < u33.length; i++) { prog[2 * i] = u34[i]; prog[2 * i + 1] = u33[i]; }
-  const sums = [laneSum(prog, 0), laneSum(prog, 1)];
-  for (const [addr, oldH, newH, desc] of [...PATCHES, footerPatch(date, build)]) {
+function applyPatches(u4) {
+  const rom = swap16(u4);
+  for (const [addr, oldH, newH, desc] of PATCHES) {
     const o = fromHex(oldH), n = fromHex(newH);
-    if (o.length !== n.length) throw new Error(`${addr.toString(16)} (${desc}): old and new lengths differ`);
-    for (let k = 0; k < o.length; k++) if (prog[addr + k] !== o[k]) throw new Error(`${addr.toString(16)} (${desc}): original bytes not found; is this the right dump?`);
-    prog.set(n, addr);
+    for (let k = 0; k < o.length; k++) if (rom[addr + k] !== o[k]) throw new Error(`u4 ${addr.toString(16)} (${desc}): original bytes not found; is this the right dump?`);
+    rom.set(n, addr);
   }
-  // Keep the boot ROM-check sums
-  const [lo, hi] = CHECKSUM_FILL;
-  for (let i = lo; i < hi; i++) if (prog[i] !== 0xFF) throw new Error("checksum fill area is not empty");
-  for (const lane of [0, 1]) {
-    let need = (laneSum(prog, lane) - sums[lane]) & 0xFFFF;
-    for (let i = lo + lane; i < hi && need; i += 2) { const t = Math.min(need, 0xFF); prog[i] = 0xFF - t; need -= t; }
-    if (need) throw new Error("checksum fill area too small");
-  }
-  if (laneSum(prog, 0) !== sums[0] || laneSum(prog, 1) !== sums[1]) throw new Error("ROM-check sums not kept");
-  const a = new Uint8Array(u33.length), b = new Uint8Array(u34.length);
-  for (let i = 0; i < a.length; i++) { a[i] = prog[2 * i + 1]; b[i] = prog[2 * i]; }
-  const result = {};
-  for (const n of PATCHED) {
-    const outName = OUT_NAMES[n] || n.replace(/\.bin$/i, "patched.bin");
-    result[outName] = (n === PATCHED[0]) ? a : b; // assumes first two PATCHED are the interleaved pair
-  }
-  return result;
+  return { u4: swap16(rom) };
 }
 
 // Initialize UI with config values
-document.getElementById("eyebrow").textContent = `${GAME_SHORT} · gameplay patch`;
+document.getElementById("eyebrow").textContent = `${GAME_SHORT} · 1.51 patch`;
 document.getElementById("title").textContent = `${GAME_NAME} Patcher`;
 document.getElementById("build-num").textContent = BUILD;
-document.getElementById("dl-romset").textContent = `Download complete romset (${PATCHED_ZIP_NAME})`;
+document.getElementById("dl-romset").textContent = `Download MiSTer romset (${PATCHED_ZIP_NAME})`;
 document.getElementById("dl-mra").textContent = `Download ${MRA_NAME}`;
 </script>
 <script>
@@ -395,7 +297,7 @@ document.getElementById("dl-mra").textContent = `Download ${MRA_NAME}`;
   }
 
   // ---------- step 2: checking ----------
-  const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&", "<": "<", ">": ">", '"': """ }[c]));
+  const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
   function msg(el, cls, text) { el.className = "notice" + (cls ? " " + cls : ""); el.textContent = text; el.hidden = false; }
   function renderCheck(rows) {
     $("check-body").innerHTML = "";
@@ -487,12 +389,8 @@ document.getElementById("dl-mra").textContent = `Download ${MRA_NAME}`;
     resetOutput();
     $("build-row").hidden = false;
     try {
-      // Find the two program ROMs to patch (first two in PATCHED array)
-      const progFiles = PATCHED.slice(0, 2);
-      if (progFiles.length < 2 || !state.inputs[progFiles[0]] || !state.inputs[progFiles[1]]) {
-        throw new Error("Need two program ROMs to patch (first two entries in PATCHED array)");
-      }
-      const res = applyPatches(state.inputs[progFiles[0]], state.inputs[progFiles[1]]);
+      if (!state.inputs.u4) throw new Error("u4 is needed to patch.");
+      const res = applyPatches(state.inputs.u4);
       $("out-body").innerHTML = "";
       for (const outName of Object.keys(res)) {
         const tr = document.createElement("tr");
@@ -500,18 +398,18 @@ document.getElementById("dl-mra").textContent = `Download ${MRA_NAME}`;
         $("out-body").appendChild(tr);
       }
       state.result = res;
-      if (!PATCHES.length) msg($("out-notes"), "warn", "This build has no gameplay changes yet, so the files are identical to your originals.");
-      $("build-status").textContent = `Build ${BUILD}: ${PATCHES.length + 1} patches applied (footer ${mraDate(MRA_TEMPLATE)} BUILD ${BUILD}), ROM-check sums kept.`;
+      $("build-status").textContent = `Build ${BUILD}: u4 patched.`;
       $("dl-romset").disabled = !state.canRomset;
       $("dl-romset").title = state.canRomset ? "" : `Needs all ${Object.keys(FILES).length} ${ROMSET_NAME} files with the correct CRC32`;
       $("dl-mra").disabled = false;
+      $("dl-mame").disabled = !state.canRomset;
     } catch (err) { $("build-status").textContent = ""; msg($("out-notes"), "bad", err.message || String(err)); }
   }
   function resetOutput() {
     state.result = null;
-    const outNames = PATCHED.map((n) => OUT_NAMES[n] || n.replace(/\.bin$/i, "patched.bin"));
+    const outNames = PATCHED;
     $("out-body").innerHTML = outNames.map((n) => `<tr><td class="mono">${n}</td><td class="mono">&mdash;</td><td class="sha">&mdash;</td><td><span class="pill">Waiting</span></td></tr>`).join("");
-    ["dl-romset", "dl-mra"].forEach((id) => $(id).disabled = true);
+    ["dl-romset", "dl-mra", "dl-mame"].forEach((id) => $(id).disabled = true);
     $("out-notes").hidden = true;
   }
 
@@ -520,8 +418,7 @@ document.getElementById("dl-mra").textContent = `Download ${MRA_NAME}`;
     const items = [];
     for (const n of names) {
       const data = state.result[n] || state.inputs[n];
-      const outName = OUT_NAMES[n] || n;
-      items.push({ name: outName, method: 8, crc: crc32(data), size: data.length, data: await deflateRaw(data) });
+      items.push({ name: n, method: 8, crc: crc32(data), size: data.length, data: await deflateRaw(data) });
     }
     return items;
   }
@@ -548,19 +445,13 @@ document.getElementById("dl-mra").textContent = `Download ${MRA_NAME}`;
     catch (err) { msg($("out-notes"), "bad", "The romset couldn't be built: " + (err.message || err)); }
   });
 
-  // MiSTer MRA: update program part names and CRCs
-  function mraText() {
-    let mra = MRA_TEMPLATE;
-    for (const n of PATCHED) {
-      const outName = OUT_NAMES[n] || n.replace(/\.bin$/i, "patched.bin");
-      const re = new RegExp(`<part name="${n.replace(/\.bin$/i, "(?:patched)?\\.bin")}" crc="[0-9a-fA-F]{8}"`);
-      mra = mra.replace(re, `<part name="${outName}" crc="${hex8(crc32(state.result[outName]))}"`);
-    }
-    // build number in the <name>
-    return mra.replace(/(<name>[^<]*?\bBuild)(?: \d+)?/, `$1 ${BUILD}`);
-  }
-  $("dl-mra").addEventListener("click", (ev) => save(MRA_NAME, new Blob([mraText()], { type: "application/xml" }), ev.currentTarget));
+  $("dl-mra").addEventListener("click", (ev) => save(MRA_NAME, new Blob([MRA_TEMPLATE], { type: "application/xml" }), ev.currentTarget));
 
+  $("dl-mame").addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget;
+    try { await save(`${ROMSET_NAME}.zip`, writeZip(await zipItems(Object.keys(FILES))), btn); }
+    catch (err) { msg($("out-notes"), "bad", "The romset couldn't be built: " + (err.message || err)); }
+  });
   // ---------- file input ----------
   const drop = $("drop");
   $("file").addEventListener("change", (e) => loadFiles(e.target.files));

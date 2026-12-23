@@ -1,12 +1,14 @@
-# developer notes — [game]
+# developer notes — DoDonPachi Dai-Fukkatsu Black Label 1.51
 
 Everything needed to rebuild this project, understand why it is built this way, and keep it updated. Add to this file whenever a patch, tool or finding changes (see [Keeping these notes updated](#keeping-these-notes-updated)).
 
-## Current State (Build 0)
+## Current State (Build 30)
 
-**Build 0 = Template State.** On GitHub the repository is a generic template with placeholder values (`[game]`, `[romset]`, etc.). `index.html` and `mister/example.mra` do not match each other and describe no real project.
-
-**Provenance:** the template's architecture was distilled from a working CAVE `cv1k` implementation, which proved out the hard parts — program ROM interleaving, EEPROM patching, checksum fill, and MRA embedding.
+- **Romset:** MAME `dfkbl` (CV1000-D). Output `work/dfkbl151.zip`; only `u4` changes (CRC32 `5cceff61`).
+- **Ported from Ver 1.51:** the hit counter timing the 99,999,999 GP limit and the 1.51 danger laser countdown (spawns not yet seen in play). Hyper rank and the always-Ura route are not done. Findings are in `1.51 differences/`.
+- **How patching works:** the game is stored compressed, so `u4` cannot be edited in place. The boot code's final jump goes through a loader at `u4` offset `0x300000` (erased flash), which writes the changed instructions to RAM and then starts the game. `u4` is byte-swapped; offsets are for the unswapped image.
+- **Adding a change:** add rows to `PATCHES` in `patch.py`, then raise `BUILD` by 1, add a README Change Notes entry, update the `u4` CRC and the build number and date in the `.mra`, and run `python patch.py --write-web`.
+- **Tested:** MAME 0.289, patched ROM boots and plays stage 1. Web patcher and `patch.py` output match. Not tested on MiSTer.
 
 ### File Locations & Responsibilities
 
@@ -160,3 +162,5 @@ Don't duplicate content between them.
 - **One build = one logical commit** where practical. If a build needs several, name the build number in each.
 - **Commit messages** state *what* changed in the subject and *why* in the body, including gotchas.
 - **Never commit ROM data.** Only `roms/keep` is tracked, so the folder survives a clone.
+
+**Invulnerability is off** (`INVINCIBLE = False` in `patch.py`). Set it to True only for debug builds.

@@ -1,6 +1,6 @@
-# Arcade Rom Template
+# DoDonPachi Dai-Fukkatsu Black Matsuri
 
-A gameplay patch template for arcade games.<br>
+A gameplay patch that brings Ver 1.51 changes to Black Label (MAME `dfkbl`).<br>
 This repository holds only source, tools and notes. **No ROM data is included**; you patch your own legally owned dump.
 
 ## About
@@ -11,34 +11,44 @@ I did all the testing and planning.
 
 ## Change Notes
 
-- Initial template: web patcher (`index.html`), MiSTer core definition (`mister/`), and an empty `patch.py` placeholder for the future CLI patcher
-- All game-specific values are placeholders (`[game]`, `[romset]`, etc.) — replace them to start a new project
-- The new-project checklist is in `dev_notes/dev_notes.md`; build history is in the commit log
+- Power style enemies now fire the same bullet patterns as in Strong style.
+- A hyper button held from one hyper into the next can be let go without ending the new hyper.
+- Danger lasers now appear in all three styles (before, only Strong).
+- Hyper button: tap to end a hyper; holding and releasing before the hyper bar is full also ends it; keep holding through the end to go up a level.
+- Bullets shot down in hyper fill the hyper bar and add a hit.
+- Hold the hyper button and the next hyper starts as soon as the bar allows.
+- Danger lasers now show up: the first one needs far fewer cancelled bullets.
+- Every shot bullet that damages an enemy adds a hit, and shots keep the chain alive.
+- Shots now feed the hidden hyper meter during hyper.
+- Updated Boot and warning screens.
+- Ver 1.51 hit counter: shots and lasers build hits much faster.
+- GP stops at 99,999,999.
+- Danger lasers: 1.51 countdown values.
 
 ## Patching the game
 
 ### Web Patcher
 
-Open the **[Web Patcher](https://iamthechuckster.github.io/[game]/)** (`index.html`) and drop in your `rom.zip`. It checks the file names and CRCs, builds the patched files automatically, and lets you download just the patched files or a complete `rom.zip` romset. Everything runs in your browser; nothing is uploaded.
+Open the **[Web Patcher](https://iamthechuckster.github.io/DFKBL_Matsuri/)**, drop in your `dfkbl.zip`, and download the MiSTer romset and MRA, or the MAME romset. Everything runs in your browser; nothing is uploaded.
 
 ### With Python
 
-Run `patch.py` for command-line patching. **This file is currently an empty placeholder** — it is intended to produce the same filenames and CRCs as the web patcher, but is not implemented yet. The web patcher above is the working path.
+Put `dfkbl.zip` in `roms/` and run `python patch.py`. It writes `work/dfkbl151.zip`, with the same files as the web patcher.
 
 ## Testing
 
-This template was tested with MAME 0.289 and Mister FPGA<br>
-It may even work on a PCB but do so on your own risk.
+Tested with MAME 0.289 and on the MiSTer FPGA.<br>
+It may work on the PCB, try on your own risk.
 
 ## Credits
 
 - [IAmTheChuckster](https://github.com/IAmTheChuckster) — project, testing
 - [Claude](https://claude.ai) (Anthropic) — reverse engineering and web patcher code
-- **[FPGA Core Developer]** — core used for testing (replace with actual developer)
+- [ika-musume](https://github.com/ika-musume/ikacore_CV1k) — MiSTer CV1000 core
 
 ## AI Usage
 Get a tissue
 
 ## Disclaimer
 
-This repository contains a fan-made patch for research and technical analysis. The repository does not intentionally distribute the original game ROM, executable, or game assets. Users must obtain their own copy of the original game. This project is unofficial and is not affiliated with, endorsed by, or authorized by **[GAME DEVELOPER/PUBLISHER]**. All rights to the original game and its associated intellectual property remain with their respective rights holders. No license to third-party copyrighted material is granted by this repository.
+This repository contains a fan-made patch for research and technical analysis. The repository does not intentionally distribute the original game ROM, executable, or game assets. Users must obtain their own copy of the original game. This project is unofficial and is not affiliated with, endorsed by, or authorized by **CAVE**. All rights to the original game and its associated intellectual property remain with their respective rights holders. No license to third-party copyrighted material is granted by this repository.
