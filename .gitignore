@@ -7,3 +7,7 @@ roms/*
 
 # Scratch/work folder — temp files, test outputs, intermediates
 work/
+
+
+# Python cache
+__pycache__/
