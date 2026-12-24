@@ -2,9 +2,9 @@
 
 Everything needed to rebuild this project, understand why it is built this way, and keep it updated. Add to this file whenever a patch, tool or finding changes (see [Keeping these notes updated](#keeping-these-notes-updated)).
 
-## Current State (Build 30)
+## Current State (Build 40)
 
-- **Romset:** MAME `dfkbl` (CV1000-D). Output `work/dfkbl151.zip`; only `u4` changes (CRC32 `5cceff61`).
+- **Romset:** MAME `dfkbl` (CV1000-D). Output `work/dfkbl151.zip`; only `u4` changes (CRC32 `fd1e988c`).
 - **Ported from Ver 1.51:** the hit counter timing the 99,999,999 GP limit and the 1.51 danger laser countdown (spawns not yet seen in play). Hyper rank and the always-Ura route are not done. Findings are in `1.51 differences/`.
 - **How patching works:** the game is stored compressed, so `u4` cannot be edited in place. The boot code's final jump goes through a loader at `u4` offset `0x300000` (erased flash), which writes the changed instructions to RAM and then starts the game. `u4` is byte-swapped; offsets are for the unswapped image.
 - **Adding a change:** add rows to `PATCHES` in `patch.py`, then raise `BUILD` by 1, add a README Change Notes entry, update the `u4` CRC and the build number and date in the `.mra`, and run `python patch.py --write-web`.

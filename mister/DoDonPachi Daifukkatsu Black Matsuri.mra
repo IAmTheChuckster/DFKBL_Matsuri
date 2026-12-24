@@ -1,5 +1,5 @@
 <!--
-  ikacore_CV1k MRA - DoDonPachi Dai-Fukkatsu Black Matsuri (2026/12/23 B MATSURI Build 30)
+  ikacore_CV1k MRA - DoDonPachi Dai-Fukkatsu Black Matsuri (2026/12/24 B MATSURI Build 40)
 
   DELIVERY: the NAND and YMZ images do not stream over the ioctl/SPI
   lane.  Both roms carry an `address=` attribute, so Main_MiSTer
@@ -27,7 +27,7 @@
 -->
 <misterromdescription>
     <about author="ika-musume" source="https://github.com/ika-musume/ikacore_CV1k"/>
-    <name>DoDonPachi Dai-Fukkatsu Black Matsuri (2026/12/23 B MATSURI Build 30)</name>
+    <name>DoDonPachi Dai-Fukkatsu Black Matsuri (2026/12/24 B MATSURI Build 40)</name>
     <setname>dfkbl151</setname>
     <year>2026</year>
     <manufacturer>Cave</manufacturer>
@@ -48,7 +48,7 @@
     <nvram index="3" size="135680"/>
 
     <rom index="0" zip="dfkbl151.zip" md5="none">
-        <part name="u4"  crc="5cceff61"/>
+        <part name="u4"  crc="fd1e988c"/>
     </rom>
 
     <buttons names="Shot,Bomb,Rapid Shot,Hyper,Start,Coin,Test,Service,Save State" default="A,B,X,Y,Start,R,L,Select"/>

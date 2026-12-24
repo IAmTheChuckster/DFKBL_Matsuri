@@ -16,8 +16,8 @@ import zipfile
 import zlib
 from pathlib import Path
 
-BUILD = 30
-BUILD_DATE = (2026, 12, 23)    # shown on the boot and warning screens
+BUILD = 40
+BUILD_DATE = (2026, 12, 24)    # shown on the boot and warning screens
 ROOT = Path(__file__).resolve().parent
 
 FILES = {  # name: (size, crc32) of the original set
@@ -33,6 +33,7 @@ STUB = 0x300000            # u4 offset of the loader (erased flash)
 FLASH_BASE = 0xA0000000
 CAVE = 0x301000            # u4 offset of added code (erased flash)
 CAVE_RUN = 0x80000000 + CAVE   # cached address it runs from
+DRAW_SPRITE = 0x0C1E4350     # draw sprite(number, x, y, z)
 GP_MAX = 99999999
 CAVE3 = 0x301080           # third piece of added code (shot hits)
 CAVE3_RUN = 0x80000000 + CAVE3
@@ -55,6 +56,22 @@ CAVE7 = 0x301400            # seventh piece of added code (Strong flag)
 CAVE7_RUN = 0x80000000 + CAVE7
 STYLE_GROUP = 0x0CA057BC    # our copy: 1 in a Power style game, 2 in Bomb and Strong
 CANCEL_CALL = 0x0C1E5E20   # routine called once for each bullet shot down
+CAVE20 = 0x301D00           # fire-back setting: always on
+CAVE20_RUN = 0x80000000 + CAVE20
+CAVE21 = 0x301E00           # hyper start digits for levels 6 to 9
+CAVE21_RUN = 0x80000000 + CAVE21
+CAVE22 = 0x301E40           # hyper meter drain speed for levels 1 to 9
+CAVE22_RUN = 0x80000000 + CAVE22
+CAVE23 = 0x301F00           # letters for the score's leading digits
+CAVE23_RUN = 0x80000000 + CAVE23
+CAVE24 = 0x302100           # counts the hypers used (1.51's hidden rank)
+CAVE24_RUN = 0x80000000 + CAVE24
+CAVE25 = 0x302180           # danger laser build-up, 1.51's rule
+CAVE25_RUN = 0x80000000 + CAVE25
+# Spare bytes: the last byte of warning screen lines 3 to 6. Count of hypers
+# used, and the level last seen 32 bytes on; player 2 is 64 bytes on.
+RANK_STATE = 0x0C3CFC30 + 31
+SPAWN_BULLET = 0x0C1F9940   # (shape, x, y, speed; angle, move data, 0, 1, 1, 0)
 
 # (RAM address, original opcode, new opcode, what it does)
 PATCHES = [
@@ -113,10 +130,23 @@ PATCHES = [
 LASER_TABLE = 0x0C482228
 for row, (old, new) in enumerate(zip(
         [(400, 390), (440, 430), (480, 470), (520, 510), (520, 510), (520, 510)],
-        [(20, 60), (20, 66), (20, 72), (20, 78), (20, 78), (20, 78)])):
+        [(160, 60), (176, 66), (192, 72), (208, 78), (208, 78), (208, 78)])):
     for col, name in enumerate(("first", "refill")):
         PATCHES.append((LASER_TABLE + row * 16 + col * 4 + 2, old[col], new[col],
                         "danger laser %s countdown, row %d" % (name, row + 1)))
+
+# 1.51's build-up: a bullet shot down takes off the hyper level (at most 5)
+# less 1 (level 1 stays 1), less 2 more from the 7th hyper used; no new laser
+# while 14 or more danger lasers are alive. Black Label's extra 4 off is dropped.
+PATCHES.extend([
+    (0x0C1F9E54, 0x77FC, 0x7700, "no extra 4 off the laser countdown"),
+    (0x0C1F9E74, 0xD23C, 0xD101, "laser rule: r1 = added code"),
+    (0x0C1F9E76, 0x6822, 0x412B, "laser rule: jmp @r1"),
+    (0x0C1F9E78, 0x38D8, 0x0009, "laser rule: nop"),
+    (0x0C1F9E7A, 0x4815, 0x0009, "laser rule: nop"),
+    (0x0C1F9E7C, 0x8D2F, CAVE25_RUN >> 16, "laser rule: address high"),
+    (0x0C1F9E7E, 0x2282, CAVE25_RUN & 0xFFFF, "laser rule: address low"),
+])
 
 # The game marks bullets shot down in Bomb and Power styles as "no danger
 # laser"; drop that test so all three styles get them.
@@ -155,6 +185,16 @@ for row, (old, new) in enumerate(zip([
         "RESPECTIVE RIGHTS", "HOLDERS.", ""])):
     text_patch(0x0C3CFBF0 + 32 * row, 32, ("   " + old).ljust(30),
                ("   " + new).ljust(30), "warning screen line %d" % (row + 1))
+
+# After stage 5 the game picks: no extra boss, Taisabachi, or Taisabachi then
+# Hibachi, from deaths, bombs used and bosses finished with a full red gauge.
+# Always pick the last (store 2 for the player).
+PATCHES += [
+    (0x0C2B9270, 0xD813, 0x9020, "both extra bosses"),
+    (0x0C2B9272, 0x480B, 0xE202, "both extra bosses"),
+    (0x0C2B9274, 0x6493, 0xAFF3, "both extra bosses"),
+    (0x0C2B9276, 0x6493, 0x0A26, "both extra bosses"),
+]
 
 # Shots: every bullet that damages an enemy adds a hit. The shot damage code
 # calls the hit handler with no event (points only); send it to added code.
@@ -203,12 +243,61 @@ def build_cave3():
 # the jump.
 for _i, (_old, _new) in enumerate(zip(
         (0xD43D, 0x6042, 0x2608, 0x8D02, 0xE040),
-        (0xD001, 0x402B, 0x0009, CAVE5_RUN >> 16, CAVE5_RUN & 0xFFFF))):
+        (0xD001, 0x402B, 0x0009, CAVE24_RUN >> 16, CAVE24_RUN & 0xFFFF))):
     PATCHES.append((BUTTON_TEST + 2 + 2 * _i, _old, _new,
                     "hold hyper button: jump to added code"))
 # Bullets shot down in hyper fill the hyper bar and add a hit.
 PATCHES.append((0x0C1F9F64, CANCEL_CALL >> 16, CAVE6_RUN >> 16, "bullet cancel, high"))
 PATCHES.append((0x0C1F9F66, CANCEL_CALL & 0xFFFF, CAVE6_RUN & 0xFFFF, "bullet cancel, low"))
+
+# Shot-down bullets fire back in every style, as they do in Strong. The game
+# reads the setting from the player (0x0C1EFDC0); point that read at ours.
+PATCHES.append((0x0C1F9D58, 0x0C1E, CAVE20_RUN >> 16, "revenge bullets in every style, high"))
+PATCHES.append((0x0C1F9D5A, 0xFDC0, CAVE20_RUN & 0xFFFF, "revenge bullets in every style, low"))
+
+# The digit that spins round the ship as hyper starts. The game lists one set of
+# 16 flip frames per level and only lists levels 1 to 5, though the images for
+# 6 to 9 are there too. Give that one routine the real level and a longer list.
+PATCHES.extend([
+    (0x0C2123F0, 0x0C1F, CAVE21_RUN >> 16, "hyper digit 6-9: real level, high"),
+    (0x0C2123F2, 0x5200, CAVE21_RUN & 0xFFFF, "hyper digit 6-9: real level, low"),
+    (0x0C212400, 0x0C48, CAVE21_RUN >> 16, "hyper digit 6-9: digit list, high"),
+    (0x0C212402, 0x4D64, (CAVE21_RUN + 8) & 0xFFFF, "hyper digit 6-9: digit list, low"),
+])
+
+# The hyper meter's drain speed is listed for levels 0 to 5 only, and the code
+# that drains it reads the real level: 6 to 9 read past the end and drained
+# twice as fast. Give it both lists carried on to 9, matching level 5.
+for _literal, _old, _new, _what in [(0x0C1F3090, 0xD5F0, CAVE22_RUN, "normal"),
+                                    (0x0C1F3094, 0xD608, CAVE22_RUN + 40, "other")]:
+    PATCHES.extend([
+        (_literal, 0x0C40, _new >> 16, "hyper length 6-9, %s list, high" % _what),
+        (_literal + 2, _old, _new & 0xFFFF, "hyper length 6-9, %s list, low" % _what),
+    ])
+
+# Score past 13 digits. The score is 32 single digits, capped at 13 nines. Raise
+# the cap to 35,999,999,999,999 and, where the 13th place is 10 to 35, draw it
+# as a letter (10 = A ... 35 = Z). Three routines draw the score.
+PATCHES.append((0x0C40D6B4, 0x0900, 0x0503, "score cap: Z999999999999"))
+for _literal, _offset, _what in [(0x0C1E5588, 0x00, "in-game score"),
+                                 (0x0C1E54E8, 0x80, "outlined score"),
+                                 (0x0C2BFF98, 0x100, "ranking score")]:
+    PATCHES.extend([
+        (_literal, 0x0C1E, (CAVE23_RUN + _offset) >> 16, "letters, %s, high" % _what),
+        (_literal + 2, 0x4350, (CAVE23_RUN + _offset) & 0xFFFF, "letters, %s, low" % _what),
+    ])
+
+# Hyper levels go to 9 (was 5). Weapons, lasers and the screen ask for the
+# level through one getter, which keeps answering 5 at most.
+PATCHES.extend([
+    (0x0C1F52E4, 0xEC04, 0xEC08, "hyper level up to 9: test"),
+    (0x0C1F52F0, 0xE605, 0xE609, "hyper level up to 9: cap"),
+    (0x0C1F5308, 0x32C7, 0x4215, "hyper level up to 9: keep the table in range"),
+])
+for _i, (_old, _new) in enumerate(zip(
+        (0x2FE6, 0x747C, 0x5042, 0x6EF3, 0x6FE3, 0x000B, 0x6EF6),
+        (0x747C, 0x5042, 0xE105, 0x3017, 0x8B00, 0x6013, 0x000B))):
+    PATCHES.append((0x0C1F5200 + 2 * _i, _old, _new, "hyper level read back as 5 at most"))
 
 
 def assemble(items):
@@ -255,7 +344,7 @@ for _a in (0x0C1EFF48, 0x0C1EFFB8, 0x0C1F1168, 0x0C1F1DA4):
 FLAG_GETTERS = [  # (game getter, offset in CAVE7, literals that call it)
     (0x0C1EFDC0, 0, (0x0C1F24C4, 0x0C1F2B50, 0x0C1F36C8, 0x0C1F4000, 0x0C1F4044,
                      0x0C1F53D4, 0x0C1F5764, 0x0C1F5808, 
-                     0x0C1F88FC, 0x0C1F8A70, 0x0C1F9D58, 0x0C20819C,
+                     0x0C1F88FC, 0x0C1F8A70, 0x0C20819C,  # not 0x0C1F9D58: see below
                      0x0C20C540, 0x0C20E4DC, 0x0C20FDEC)),
     (0x0C1EFDF0, 1, (0x0C1F4AD0,)),
 ]
@@ -624,6 +713,112 @@ def build_cave6():
     ])
 
 
+def build_cave20():
+    """What each bullet reads as it is cancelled in hyper: the "fire back"
+    setting. Strong style has it on, so answer on for every style."""
+    return assemble([0x000B, 0xE001])                 # rts ; mov #1,r0
+
+
+def build_cave21():
+    """At +0, the hyper level as stored, 1 to 9. At +8, the first flip frame
+    of each level's digit (index 0 unused), 16 frames apart."""
+    getter = assemble([0x747C, 0x000B, 0x5042, 0x0009])
+    frames = [0] + [0x2AEC + 16 * n for n in range(9)]
+    return getter + struct.pack(">10I", *frames)
+
+
+def build_cave22():
+    """Frames the meter waits between drain steps, per level 0 to 9: the normal
+    list at +0, the other game mode's at +40."""
+    return struct.pack(">20I", 0, *[1] * 9, *[0] * 10)
+
+
+def build_cave23():
+    """Stand in for the sprite call of three score drawers. When the call is for
+    the 13th digit and the 13th and 14th together are 10 or more, ask for a
+    letter instead."""
+    draw = [("label", "go"), ("lit", 1, DRAW_SPRITE), 0x412B, 0x0009]
+    # r2 = the 13th digit. r0 = it plus 10 times the 14th; leave if under 10.
+    value = [0x8421, 0x6103, 0x4008, 0x301C, 0x4000, 0x6120, 0x301C,
+             0xE10A, 0x3013, ("bf", "go")]
+    # In-game score: r11 = place + 1, r8 = just past the digit. Font is ASCII.
+    hud = [0x60B3, 0x880D, ("bf", "go"), 0x6283, 0x72FF, *value,
+           0xE437, 0x340C, *draw]
+    # Outlined drawer: only its digit call, r10 = place, r12 = the digit, and
+    # only when it is using the ASCII font.
+    outlined = [0x002A, ("lit", 1, 0x0C1E539C), 0x3010, ("bf", "go"),
+                0x60A3, 0x880C, ("bf", "go"), 0x62C3,
+                0x6120, 0x6343, 0x3318, 0xE130, 0x3310, ("bf", "go"), *value,
+                0xE437, 0x340C, *draw]
+    # Ranking and name entry: two calls per digit (outline, then fill), r12 =
+    # place + 1, r11 = the digit (just past it on the second). The letters are
+    # the name entry's, 8 dots wider than the digits, so move them left by 4.
+    ranking = [0x60C3, 0x880D, ("bf", "go"), 0x002A, 0x62B3,
+               ("lit", 1, 0x0C2BFE62), 0x3010, ("lit", 3, 0x27E0 - 10), ("bt", "found"),
+               ("lit", 1, 0x0C2BFE82), 0x3010, ("bf", "go"), 0x72FF,
+               ("lit", 3, 0x27C6 - 10),
+               ("label", "found"), *value, 0x6433, 0x340C,
+               ("lit", 1, 0x40000), 0x3518, *draw]
+    code = b""
+    for part in (hud, outlined, ranking):
+        piece = assemble(part)
+        assert len(piece) <= 0x80
+        code += piece if part is ranking else piece + bytes(0x80 - len(piece))
+    return code
+
+
+def build_cave24():
+    """Every frame, per player: count a hyper each time the level changes to a
+    new one (up to 9), forget the count while the score is still zero, then go
+    on to the hyper button code."""
+    return assemble([
+        0xE040, 0x02EE, 0x522C,                  # r2 = player
+        ("lit", 1, 0x0C717428), 0x3210, ("lit", 3, RANK_STATE), ("bt", "p1"),
+        0x7340,                                  # player 2
+        ("label", "p1"),
+        0xE040, 0x012E, 0xE044, 0x072E, 0x217B, 0xE048, 0x072E, 0x217B,
+        0x2118, ("bf", "keep"), 0x2310,          # no score yet: count 0
+        ("label", "keep"),
+        ("lit", 0, 0x84), 0x012E,                # r1 = level
+        0x6733, 0x7720, 0x6070, 0x3010, ("bt", "done"),
+        0x2710, 0x2118, ("bt", "done"),          # remember it; 0 = not in hyper
+        0x6030, 0x8809, ("bt", "done"), 0x7001, 0x2300,
+        ("label", "done"), ("lit", 0, CAVE5_RUN), 0x402B, 0x0009,
+    ])
+
+
+def build_cave25():
+    """One shot-down bullet's share of the danger laser countdown, in place of
+    the game's "countdown -= level". Goes back to the spawn code when the
+    countdown runs out and fewer than 14 danger lasers are alive (1.51 counts
+    its enemy beams; Black Label's list of those was not found)."""
+    return assemble([
+        ("lit", 0, 0xC4), 0x04AE,                # player number
+        ("lit", 1, 0x320), 0x0417, 0x041A,       # r4 = player record
+        ("lit", 1, 0x0C717428), 0x341C,
+        ("lit", 0, 0x84), 0x034E,                # r3 = hyper level
+        0xE105, 0x3317, ("bf", "low"), 0xE305,   # at most 5
+        ("label", "low"),
+        0xE101, 0x3317, ("bf", "one"), 0x73FF,   # less 1, level 1 stays 1
+        ("label", "one"),
+        ("lit", 1, 0x0C717428), 0x3410, ("lit", 2, RANK_STATE), ("bt", "p1"),
+        0x7240,
+        ("label", "p1"),
+        0x6020, 0xE107, 0x3013, ("bf", "rank"), 0x73FE,   # 7th hyper on
+        ("label", "rank"), 0x4315, ("bf", "out"),
+        ("lit", 2, 0x0C746980), 0x6022, 0x3038, 0x2202, 0x4015, ("bt", "out"),
+        0xE500,                                  # count the live lasers
+        ("lit", 6, 0x0C7EC2C4), ("lit", 7, 128), ("lit", 1, 0x20BC),
+        ("label", "loop"), 0x6062, 0x2008, ("bt", "other"),
+        0x5061, 0x884E, ("bf", "other"), 0x7501,     # type 0x4E
+        ("label", "other"), 0x361C, 0x77FF, 0x2778, ("bf", "loop"),
+        0xE10E, 0x3513, ("bf", "spawn"),
+        ("lit", 1, 0x0C746988), 0x6012, 0x2202,  # full: reload, no laser
+        ("label", "out"), ("lit", 0, 0x0C1F9EDE), 0x402B, 0x0009,
+        ("label", "spawn"), ("lit", 0, 0x0C1F9E80), 0x402B, 0x0009,
+    ])
+
+
 def build_stub():
     """SH-3 big-endian: write each table entry to RAM, then enter the game."""
     code = [
@@ -685,6 +880,17 @@ def rom_patches():
     cave15, cave16, cave17 = build_cave15(), build_cave16(), build_cave17()[0]
     assert CAVE14 + len(cave14) <= CAVE15 and CAVE15 + len(cave15) <= CAVE16
     cave18, cave19 = build_cave18(), build_cave19()
+    cave20 = build_cave20()
+    cave21 = build_cave21()
+    cave22 = build_cave22()
+    cave23 = build_cave23()
+    cave24 = build_cave24()
+    cave25 = build_cave25()
+    assert CAVE23 + len(cave23) <= CAVE24 and CAVE24 + len(cave24) <= CAVE25
+    assert CAVE22 + len(cave22) <= CAVE23
+    assert CAVE21 + len(cave21) <= CAVE22
+    assert CAVE20 + len(cave20) <= CAVE21
+    assert CAVE19 + len(cave19) <= CAVE20
     assert CAVE16 + len(cave16) <= CAVE17 and CAVE17 + len(cave17) <= CAVE18
     assert CAVE18 + len(cave18) <= CAVE19
     assert struct.unpack_from(">I", stub, 28)[0] == switchable()[0][0]
@@ -719,6 +925,12 @@ def rom_patches():
         [CAVE17, "ff" * len(cave17), cave17.hex(), "title menu strings in erased flash"],
         [CAVE18, "ff" * len(cave18), cave18.hex(), "title menu screen code in erased flash"],
         [CAVE19, "ff" * len(cave19), cave19.hex(), "title ranking skip code in erased flash"],
+        [CAVE20, "ff" * len(cave20), cave20.hex(), "fire-back setting code in erased flash"],
+        [CAVE21, "ff" * len(cave21), cave21.hex(), "hyper digit list in erased flash"],
+        [CAVE22, "ff" * len(cave22), cave22.hex(), "hyper length lists in erased flash"],
+        [CAVE23, "ff" * len(cave23), cave23.hex(), "score letter code in erased flash"],
+        [CAVE24, "ff" * len(cave24), cave24.hex(), "hyper count code in erased flash"],
+        [CAVE25, "ff" * len(cave25), cave25.hex(), "laser rule code in erased flash"],
     ]
 
 

@@ -11,13 +11,29 @@ I did all the testing and planning.
 
 ## Change Notes
 
+- Scores past 13 digits show the leading place as a letter (A = 10 up to Z = 35).
+- Hyper now goes up to level 9, with new start numbers for 6 to 9; levels 5 to 9 last the same.
+- Bomb and Power styles get revenge bullets from hyper level 2, the way Strong does.
+- Title screen after a coin: choose BLACK LABEL (unmodified gameplay) or BLACK MATSURI.
+- Taisabachi and Hibachi both appear after stage 5, with no conditions.
+- Always the Ura route, in every style.
+- GP builds from your max hit, and max hit carries into the next stage.
+- Bombs add hits, keep your chain and GP, and let GP pass 99,999,999 while active.
+- Hidden bees are always gold and also give a hyper charge.
+- Power style: bees and bomb items raise the Maximum multiplier (x2 up to x9).
+- Bomb and Strong styles: bees fill your bombs first, then raise the multiplier; bomb items refill the whole stock.
+- Bomb and Strong styles: each death adds a bomb slot, up to 6.
+- The multiplier is lost on an autobomb or a miss, and starts again at x2.
+- The MAXIMUM banner shows in Power style while you have a multiplier.
+- In hyper, every weapon contact adds a hit.
+- Destroyed danger lasers burst into small blue bullets.
+- Danger lasers build up as in Ver 1.51, with no new one while 14 are on screen.
 - Power style enemies now fire the same bullet patterns as in Strong style.
 - A hyper button held from one hyper into the next can be let go without ending the new hyper.
 - Danger lasers now appear in all three styles (before, only Strong).
 - Hyper button: tap to end a hyper; holding and releasing before the hyper bar is full also ends it; keep holding through the end to go up a level.
 - Bullets shot down in hyper fill the hyper bar and add a hit.
 - Hold the hyper button and the next hyper starts as soon as the bar allows.
-- Danger lasers now show up: the first one needs far fewer cancelled bullets.
 - Every shot bullet that damages an enemy adds a hit, and shots keep the chain alive.
 - Shots now feed the hidden hyper meter during hyper.
 - Updated Boot and warning screens.

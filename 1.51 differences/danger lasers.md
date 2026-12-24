@@ -61,3 +61,7 @@ The sections above say the hyper laser wears bullets down. That was wrong: it is
 ## Correction (2026-12-23): no hidden rank 7 wait
 
 The table above says 1.51 bullets only count at hidden rank 7 or higher, and that 1.5 needs a second-loop flag. Both are wrong. In both versions ordinary bullets count whenever the hyper level used is above 0 (Power style also depends on the ship's `+8` byte). In 1.51 that is from hyper level 1. Hidden rank 7+ only lowers the level used (by 2 more), so lasers come more slowly. The project owner confirms they appear at hyper level 1, one by one, slowly.
+
+## Correction (2026-12-24): which bullets count
+
+In 1.51 every ordinary shot-down bullet takes the adjusted level off the countdown. The "every Nth" rule and the wait for hidden rank 7 apply only to the extra 4 off, and to bullets that have a health value. The hidden rank is the number of hypers used, counted up to 9.

@@ -189,3 +189,54 @@ Applied by `patch.py` (build 1). The routine is at RAM `0x0C1F3600`; player stru
 ## Build 30
 
 - **Title screen after a coin:** the ranking lines are replaced by a BLACK LABEL / BLACK MATSURI choice (up/down; an arrow and yellow mark the choice). Black Label puts every original value back in memory; Matsuri applies the changes again. The boot and warning screen text stay. Power-on default is Black Matsuri, and the choice lasts until it is changed. Both modes share the high score table. The demo's title screen is unchanged.
+
+## Build 31
+
+- **Both extra bosses after stage 5:** Taisabachi then Hibachi every time, with no deaths, bomb or red gauge conditions (the callback at `0x0C2B9270` always stores 2). MAME: a Bomb style invincible autoplay beat both and reached the ending. Power and Strong not run to the end.
+
+## Build 32
+
+- **Hyper level up to 9** (was 5). Weapons, danger lasers and the on-screen number treat 6 to 9 as 5 (the getter at `0x0C1F5200` answers 5 at most).
+- **Revenge bullets:** in Bomb and Power style from level 6, bullets shot down fire Strong's pink bullet (shape 0x27) back from the same spot: 1 in 16 at level 6, then 2, 3 and 4 in 16 at levels 7 to 9. Not for the laser, and Strong keeps its own.
+- MAME: measured 1/16 at level 6 and 1/4 at level 9, none in Strong or with the laser held; hypers climbed from 5 to 9 by themselves.
+
+## Build 33
+
+- **Strong style gets more revenge bullets from level 6:** the same extra as Bomb and Power (1 in 16 at level 6, then 2, 3 and 4 in 16), on top of the ones the game already fires.
+- MAME, levels 6 to 9: the game's own about 15 per 100 bullets shot down, plus 6, 13, 19 and 25 extra. Level 5 is unchanged.
+
+## Build 34
+
+- **Bomb and Power revenge bullets start at hyper level 1** (was 6): 1 in 16 bullets shot down up to level 6, then 2, 3 and 4 in 16 at levels 7 to 9.
+- Strong is unchanged.
+
+## Build 35
+
+- **Revenge bullets in Bomb and Power now come from the game's own Strong behaviour:** a shot-down bullet fires back the way it does in Strong.
+- The bullets added in builds 32 to 34 are removed: they were created on the spot where the shots were landing and were destroyed within a frame or two, so they were never visible. This includes the extra ones for Strong at levels 6 to 9.
+- The cause: a change in build 13 answered this setting as off in Power; that redirect no longer covers the bullet code.
+- MAME, per 100 bullets shot down: Power 2 at level 2 and 16 at level 5, Strong 19 and Bomb 4 at level 5, none at level 1.
+
+## Build 36
+
+- **Revenge bullets from hyper level 1:** shot-down bullets treat level 1 as level 2. MAME, Power: 4 per 100 bullets shot down at level 1.
+
+## Build 37
+
+- **Hyper start digits for levels 6 to 9:** the digit that spins round the ship now goes up to 9. The images were already in Black Label; only the game's list stopped at level 5. MAME screenshots, Power, level forced: 1, 5, 6, 7, 8 and 9 show correctly.
+
+## Build 38
+
+- **Hyper length at levels 6 to 9:** now the same as level 5. The meter's drain list stopped at level 5, so 6 to 9 drained twice as fast. MAME, Power, nothing shot: level 1 575 frames, level 5 to 9 551 frames (about 9 seconds); it was 263 at levels 6 to 9.
+
+## Build 39
+
+- **Scores past 13 digits:** the game stopped at 9,999,999,999,999. The leading place now counts on as a letter: A is 10, B is 11, up to Z (35), so the top score is Z999999999999. Shown in game, on the continue screen and on name entry.
+- MAME, score set by the test: A and Z shown in game and on name entry. Ranking list rows with a letter were not seen, and a big score did not come back after a restart (neither did a 13 digit one in the same test).
+
+## Build 40
+
+- **Danger laser build-up as 1.51:** a shot-down bullet takes off the hyper level (at most 5) less 1, level 1 stays 1, and less 2 more from the 7th hyper used. First countdown per stage 160, 176, 192, 208 (was 20). Black Label's extra 4 off per bullet is dropped.
+- **Limit of 14:** no new danger laser while 14 danger lasers are alive. 1.51 counts its enemy beams; Black Label's list of those was not found, so this counts the lasers themselves.
+- **Revenge bullets:** the level 1 change from build 36 is removed; hyper level 1 fires nothing back, as in the original.
+- MAME, stage 1, shot held for about 28 seconds: 27 lasers at level 1, 24 at level 3, 31 at level 5, 23 at level 5 after 7 hypers; 14 alive at most. Hypers used were counted 1 to 6 in normal play.
