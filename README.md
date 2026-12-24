@@ -27,6 +27,7 @@ I did all the testing and planning.
 - The MAXIMUM banner shows in Power style while you have a multiplier.
 - In hyper, every weapon contact adds a hit.
 - Destroyed danger lasers burst into small blue bullets.
+- Hyper shots now break the last bosses' bullets, Hibachi included.
 - Danger lasers build up as in Ver 1.51, with no new one while 14 are on screen.
 - Power style enemies now fire the same bullet patterns as in Strong style.
 - A hyper button held from one hyper into the next can be let go without ending the new hyper.

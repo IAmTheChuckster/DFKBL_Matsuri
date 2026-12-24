@@ -240,3 +240,8 @@ Applied by `patch.py` (build 1). The routine is at RAM `0x0C1F3600`; player stru
 - **Limit of 14:** no new danger laser while 14 danger lasers are alive. 1.51 counts its enemy beams; Black Label's list of those was not found, so this counts the lasers themselves.
 - **Revenge bullets:** the level 1 change from build 36 is removed; hyper level 1 fires nothing back, as in the original.
 - MAME, stage 1, shot held for about 28 seconds: 27 lasers at level 1, 24 at level 3, 31 at level 5, 23 at level 5 after 7 hypers; 14 alive at most. Hypers used were counted 1 to 6 in normal play.
+
+## Build 41
+
+- **Hyper shots break bullets on the last stage:** the game uses a separate damage table there (stage kind 5, both extra bosses): 3 of a bullet's 500 health per hit at hyper level 1, against 62 on other stages. The two "is it kind 5" tests (`0x0C1F9CB8`, `0x0C1FA118`) now never match.
+- MAME, Hibachi, same 900 frames and inputs: 0 bullets broken before (57441 hits), 973 broken after. Lasers are unchanged.

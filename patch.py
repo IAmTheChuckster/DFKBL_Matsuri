@@ -16,7 +16,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
-BUILD = 40
+BUILD = 41
 BUILD_DATE = (2026, 12, 24)    # shown on the boot and warning screens
 ROOT = Path(__file__).resolve().parent
 
@@ -134,6 +134,13 @@ for row, (old, new) in enumerate(zip(
     for col, name in enumerate(("first", "refill")):
         PATCHES.append((LASER_TABLE + row * 16 + col * 4 + 2, old[col], new[col],
                         "danger laser %s countdown, row %d" % (name, row + 1)))
+
+# Last stage (kind 5, the extra bosses): the game gives hyper shots a tiny damage table there, about 3 of a
+# bullet's 500 health per hit. The "is this stage 5" tests never match, so the normal table is used.
+PATCHES.extend([
+    (0x0C1F9CB8, 0x8805, 0x887F, "normal hyper shot damage on the last stage: shift"),
+    (0x0C1FA118, 0x8805, 0x887F, "normal hyper shot damage on the last stage: table"),
+])
 
 # 1.51's build-up: a bullet shot down takes off the hyper level (at most 5)
 # less 1 (level 1 stays 1), less 2 more from the 7th hyper used; no new laser
