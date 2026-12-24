@@ -16,7 +16,7 @@ import zipfile
 import zlib
 from pathlib import Path
 
-BUILD = 41
+BUILD = 42
 BUILD_DATE = (2026, 12, 24)    # shown on the boot and warning screens
 ROOT = Path(__file__).resolve().parent
 
@@ -68,6 +68,10 @@ CAVE24 = 0x302100           # counts the hypers used (1.51's hidden rank)
 CAVE24_RUN = 0x80000000 + CAVE24
 CAVE25 = 0x302180           # danger laser build-up, 1.51's rule
 CAVE25_RUN = 0x80000000 + CAVE25
+CAVE26 = 0x302280           # weapon contact in hyper: twice the hits
+CAVE26_RUN = 0x80000000 + CAVE26
+CAVE27 = 0x3022C0           # shot hit in hyper: two hits
+CAVE27_RUN = 0x80000000 + CAVE27
 # Spare bytes: the last byte of warning screen lines 3 to 6. Count of hypers
 # used, and the level last seen 32 bytes on; player 2 is 64 bytes on.
 RANK_STATE = 0x0C3CFC30 + 31
@@ -134,6 +138,15 @@ for row, (old, new) in enumerate(zip(
     for col, name in enumerate(("first", "refill")):
         PATCHES.append((LASER_TABLE + row * 16 + col * 4 + 2, old[col], new[col],
                         "danger laser %s countdown, row %d" % (name, row + 1)))
+
+# In hyper the hit counter's adds count twice. Both hyper paths (weapon contact and kill events) meet at
+# 0x0C1F3916, which loads the add-hits routine; there it loads the doubling code instead (address in the
+# unused space at 0x0C1F393C).
+PATCHES.extend([
+    (0x0C1F3916, 0xD942, 0xD909, "double hyper hits: call the added code"),
+    (0x0C1F393C, 0x0009, CAVE26_RUN >> 16, "double hyper hits: address, high"),
+    (0x0C1F393E, 0x0009, CAVE26_RUN & 0xFFFF, "double hyper hits: address, low"),
+])
 
 # Last stage (kind 5, the extra bosses): the game gives hyper shots a tiny damage table there, about 3 of a
 # bullet's 500 health per hit. The "is this stage 5" tests never match, so the normal table is used.
@@ -241,7 +254,7 @@ def build_cave3():
     event = CAVE3_RUN + len(code) * 2 + 12
     # event: type 1 (weapon contact), 0 hits, hit value 11 (as the laser), 0, 0
     return (struct.pack(">%dH" % len(code), *code)
-            + struct.pack(">III", HIT_HANDLER, event, ADD_HITS)
+            + struct.pack(">III", HIT_HANDLER, event, CAVE27_RUN)
             + struct.pack(">5I", 1, 0, 11, 0, 0))
 
 # The hyper button: the game's "just pressed" test is replaced by a jump to
@@ -715,7 +728,7 @@ def build_cave6():
         ("lit", 0, 0x250), 0x018E, 0x7102, ("lit", 2, 512),
         0x3127, ("bf", "store"), 0x6123,
         ("label", "store"), 0x0816,
-        0x6483, 0xE501, 0xE600, ("lit", 0, ADD_HITS), 0x400B, 0x0009,
+        0x6483, 0xE501, 0xE600, ("lit", 0, CAVE27_RUN), 0x400B, 0x0009,
         ("label", "done"), 0x6093, 0x4F26, 0x69F6, 0x000B, 0x68F6,
     ])
 
@@ -791,6 +804,31 @@ def build_cave24():
         0x2710, 0x2118, ("bt", "done"),          # remember it; 0 = not in hyper
         0x6030, 0x8809, ("bt", "done"), 0x7001, 0x2300,
         ("label", "done"), ("lit", 0, CAVE5_RUN), 0x402B, 0x0009,
+    ])
+
+
+def build_cave26():
+    """Hyper hit add: twice the hits, then the game's own add-hits routine."""
+    return assemble([
+        0x355C,                                  # add r5,r5
+        ("lit", 1, ADD_HITS),
+        0x412B,                                  # jmp @r1
+        0x0009,                                  #  nop
+    ])
+
+
+def build_cave27():
+    """A shot bullet's own hit, or a shot-down bullet's: 2 instead of 1 while the player is in hyper."""
+    return assemble([
+        ("lit", 0, 0x25C),
+        0x004E,                                  # mov.l @(r0,r4),r0   ; in hyper
+        0x2008,                                  # tst r0,r0
+        ("bt", "add"),
+        0x7501,                                  # add #1,r5
+        ("label", "add"),
+        ("lit", 1, ADD_HITS),
+        0x412B,                                  # jmp @r1
+        0x0009,                                  #  nop
     ])
 
 
@@ -893,6 +931,9 @@ def rom_patches():
     cave23 = build_cave23()
     cave24 = build_cave24()
     cave25 = build_cave25()
+    cave26 = build_cave26()
+    cave27 = build_cave27()
+    assert CAVE25 + len(cave25) <= CAVE26 and CAVE26 + len(cave26) <= CAVE27
     assert CAVE23 + len(cave23) <= CAVE24 and CAVE24 + len(cave24) <= CAVE25
     assert CAVE22 + len(cave22) <= CAVE23
     assert CAVE21 + len(cave21) <= CAVE22
@@ -938,6 +979,8 @@ def rom_patches():
         [CAVE23, "ff" * len(cave23), cave23.hex(), "score letter code in erased flash"],
         [CAVE24, "ff" * len(cave24), cave24.hex(), "hyper count code in erased flash"],
         [CAVE25, "ff" * len(cave25), cave25.hex(), "laser rule code in erased flash"],
+        [CAVE26, "ff" * len(cave26), cave26.hex(), "double hyper contact code in erased flash"],
+        [CAVE27, "ff" * len(cave27), cave27.hex(), "double hyper shot code in erased flash"],
     ]
 
 

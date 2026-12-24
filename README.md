@@ -25,7 +25,7 @@ I did all the testing and planning.
 - Bomb and Strong styles: each death adds a bomb slot, up to 6.
 - The multiplier is lost on an autobomb or a miss, and starts again at x2.
 - The MAXIMUM banner shows in Power style while you have a multiplier.
-- In hyper, every weapon contact adds a hit.
+- In hyper, every weapon contact adds 2 hits.
 - Destroyed danger lasers burst into small blue bullets.
 - Hyper shots now break the last bosses' bullets, Hibachi included.
 - Danger lasers build up as in Ver 1.51, with no new one while 14 are on screen.
@@ -33,7 +33,7 @@ I did all the testing and planning.
 - A hyper button held from one hyper into the next can be let go without ending the new hyper.
 - Danger lasers now appear in all three styles (before, only Strong).
 - Hyper button: tap to end a hyper; holding and releasing before the hyper bar is full also ends it; keep holding through the end to go up a level.
-- Bullets shot down in hyper fill the hyper bar and add a hit.
+- Bullets shot down in hyper fill the hyper bar and add 2 hits.
 - Hold the hyper button and the next hyper starts as soon as the bar allows.
 - Every shot bullet that damages an enemy adds a hit, and shots keep the chain alive.
 - Shots now feed the hidden hyper meter during hyper.

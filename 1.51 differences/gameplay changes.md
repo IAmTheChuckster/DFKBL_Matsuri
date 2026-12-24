@@ -245,3 +245,8 @@ Applied by `patch.py` (build 1). The routine is at RAM `0x0C1F3600`; player stru
 
 - **Hyper shots break bullets on the last stage:** the game uses a separate damage table there (stage kind 5, both extra bosses): 3 of a bullet's 500 health per hit at hyper level 1, against 62 on other stages. The two "is it kind 5" tests (`0x0C1F9CB8`, `0x0C1FA118`) now never match.
 - MAME, Hibachi, same 900 frames and inputs: 0 bullets broken before (57441 hits), 973 broken after. Lasers are unchanged.
+
+## Build 42
+
+- **Hit count in hyper doubled** (shot and laser): the two hyper add paths meet at `0x0C1F3916`, which now calls code that adds twice the hits. Shot hits and shot-down bullets add 2 instead of 1. Outside hyper nothing changes.
+- MAME, stage 1, hyper frames 4010-4200 with the same inputs: shot about 303 hits before and 605 after, laser about 101 before and 184 after.
